@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+    <title>CardStudio Admin</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <h1>Card<span>Studio Admin</span></h1>
+</header>
+
+<main>
+    <section class="panel">
+        <h2>📦 Создание бокса</h2>
+
+        <label>Название бокса</label>
+        <input id="setName">
+
+        <label>Производитель / серия</label>
+        <input id="manufacturer">
+
+
+        <div class="database-panel">
+            <h3>📥 Массовый импорт</h3>
+
+            <label class="upload">
+                🃏 Загрузить отдельные карты
+                <input id="bulkImages" type="file"
+                    accept="image/*" multiple hidden>
+            </label>
+
+            <label class="upload">
+                🖼️ Загрузить целый кардлист
+                <input id="sheetImage" type="file"
+                    accept="image/*" hidden>
+            </label>
+
+            <label>Столбцов в кардлисте</label>
+            <input id="sheetCols" type="number"
+                min="1" max="30" value="5">
+
+            <label>Строк в кардлисте</label>
+            <input id="sheetRows" type="number"
+                min="1" max="50" value="5">
+
+            <label>Отступ от краёв, px</label>
+            <input id="sheetMargin" type="number"
+                min="0" value="0">
+
+            <label>Расстояние между картами, px</label>
+            <input id="sheetGap" type="number"
+                min="0" value="0">
+
+            <canvas id="sheetPreview"></canvas>
+
+            <button id="splitSheet">
+                ✂️ Разделить кардлист
+            </button>
+        </div>
+
+
+        <h2 style="margin-top:24px">🃏 Добавление карты</h2>
+
+        <label>Номер карты</label>
+        <input id="number" placeholder="SSR-001">
+
+        <label>Редкость</label>
+        <input id="rarity" placeholder="SSR">
+
+        <label>Персонаж</label>
+        <input id="character">
+
+        <label>Фандом</label>
+        <input id="fandom">
+
+        <label>Путь к изображению</label>
+        <input id="image"
+               placeholder="images/box/SSR-001.jpg">
+
+        <button id="addCard">＋ Добавить карту</button>
+
+        <button id="recognizeCards">
+            🔍 Распознать номера и редкость
+        </button>
+
+        <progress id="ocrProgress"
+                value="0" max="100"
+                style="width:100%; margin-top:12px">
+        </progress>
+
+        <p id="ocrStatus"></p>
+
+        <button id="exportSet" class="secondary">
+            💾 Экспортировать бокс
+        </button>
+
+        <p id="status"></p>
+    </section>
+
+    <section class="panel">
+        <h2 id="cardCount">Карты: 0</h2>
+        <div id="adminCards"></div>
+    </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="admin.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,399 @@
+
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    color-scheme: dark;
+    font-family: Arial, sans-serif;
+    background: #101016;
+    color: #f3f1fa;
+}
+
+body {
+    margin: 0;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 24px;
+    border-bottom: 1px solid #30303e;
+    background: #191923;
+}
+
+h1 {
+    font-size: 26px;
+    margin: 0;
+}
+
+h1 span {
+    color: #b19aff;
+}
+
+small {
+    color: #9994aa;
+}
+
+h2 {
+    font-size: 20px;
+    margin: 0 0 20px;
+}
+
+main {
+    max-width: 1400px;
+    margin: auto;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 350px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.panel {
+    padding: 20px;
+    background: #191923;
+    border: 1px solid #30303e;
+    border-radius: 16px;
+}
+
+label {
+    display: block;
+    font-size: 13px;
+    color: #b9b5ca;
+    margin: 14px 0 7px;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 12px;
+    background: #111119;
+    border: 1px solid #3c394c;
+    color: white;
+    border-radius: 8px;
+    font: inherit;
+}
+
+textarea {
+    resize: vertical;
+}
+
+button, .upload {
+    width: 100%;
+    border: 0;
+    border-radius: 10px;
+    padding: 13px;
+    margin-top: 12px;
+    background: #8969dc;
+    color: white;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    text-align: center;
+}
+
+button:hover, .upload:hover {
+    filter: brightness(1.15);
+}
+
+.secondary {
+    background: #302c40;
+}
+
+canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 10px;
+}
+
+.card-item {
+    display: grid;
+    grid-template-columns: 65px minmax(0, 1fr);
+    gap: 12px;
+    background: #222230;
+    padding: 10px;
+    border-radius: 10px;
+    margin-top: 12px;
+}
+
+.card-item img {
+    width: 65px;
+    height: 95px;
+    object-fit: contain;
+    border-radius: 5px;
+}
+
+.card-item input {
+    padding: 8px;
+    margin-bottom: 5px;
+}
+
+.card-item button {
+    padding: 7px;
+    margin-top: 5px;
+    font-size: 12px;
+}
+
+.card-item .remove {
+    background: #713745;
+}
+
+#status {
+    color: #a7dcb6;
+    font-size: 13px;
+}
+
+@media (max-width: 760px) {
+    main {
+        grid-template-columns: 1fr;
+        padding: 10px;
+    }
+
+    .panel {
+        padding: 15px;
+    }
+}
+
+.emoji-panel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+.emoji-panel button {
+    width: auto;
+    margin: 0;
+    padding: 6px;
+    background: #302c40;
+    font-size: 17px;
+}
+
+
+.database-panel {
+    margin-top: 20px;
+    padding: 14px;
+    border: 1px solid #49405e;
+    border-radius: 12px;
+    background: #222230;
+}
+
+.database-panel h3 {
+    margin: 0 0 10px;
+}
+
+#databaseCount {
+    font-size: 13px;
+    color: #b19aff;
+}
+
+#databaseSearch {
+    margin-top: 10px;
+}
+
+#databaseResults {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.database-result {
+    background: #363047;
+    text-align: left;
+    font-weight: normal;
+    line-height: 1.5;
+}
+
+
+.admin-card-preview {
+    display: block;
+    width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+    border-radius: 8px;
+    margin-bottom: 12px;
+}
+
+#sheetPreview {
+    margin-top: 15px;
+}
+
+#adminCards {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+}
+
+#adminCards .database-panel {
+    margin-top: 0;
+}
+
+
+.recognize-button {
+    background: #365e85;
+}
+
+#recognitionDialog {
+    width: min(600px, 94vw);
+    max-height: 85vh;
+    overflow-y: auto;
+    background: #191923;
+    color: #ffffff;
+    border: 1px solid #49405e;
+    border-radius: 16px;
+    padding: 20px;
+}
+
+#recognitionDialog::backdrop {
+    background: rgba(0, 0, 0, 0.75);
+}
+
+#recognitionProgress {
+    width: 100%;
+    margin-bottom: 15px;
+    accent-color: #8969dc;
+}
+
+.recognition-result {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 15px;
+    padding: 12px;
+    margin-bottom: 10px;
+    background: #282536;
+    border-radius: 10px;
+}
+
+.recognition-result img {
+    width: 90px;
+    height: 130px;
+    object-fit: contain;
+    border-radius: 5px;
+}
+
+.recognition-result p {
+    margin: 5px 0;
+    font-size: 13px;
+}
+
+
+.project-panel {
+    padding: 14px;
+    margin: 15px 0;
+    border: 1px solid #49405e;
+    background: #242130;
+    border-radius: 12px;
+}
+
+.project-panel h3 {
+    margin-top: 0;
+}
+
+#saveStatus {
+    font-size: 12px;
+    color: #a7a4b7;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+button,
+input,
+select,
+textarea {
+    max-width: 100%;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+    body {
+        margin: 0;
+        overflow-x: hidden;
+    }
+
+    header {
+        padding: 14px;
+    }
+
+    header h1 {
+        font-size: 24px;
+    }
+
+    main {
+        display: flex;
+        flex-direction: column;
+        padding: 10px;
+        gap: 12px;
+    }
+
+    .panel {
+        width: 100%;
+        min-width: 0;
+        padding: 14px;
+        border-radius: 12px;
+    }
+
+    input,
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    button,
+    .upload {
+        min-height: 44px;
+        touch-action: manipulation;
+    }
+
+    .card-item {
+        grid-template-columns:
+            60px minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .emoji-panel {
+        flex-wrap: wrap;
+    }
+
+    canvas {
+        max-width: 100%;
+        height: auto;
+    }
+
+    #recognitionDialog {
+        width: calc(100vw - 20px);
+        padding: 12px;
+    }
+
+    #adminCards {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+}
+
+body.telegram-app {
+    padding-bottom: 20px;
+}
+
+#sharePost {
+    background: #2481cc;
+    color: white;
+    font-weight: bold;
+    width: 100%;
+    margin-top: 10px;
+}
+
+#sharePost:hover {
+    background: #1c6eae;
+}

@@ -1,0 +1,176 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CardStudio</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+
+<header>
+    <h1>Card<span>Studio</span></h1>
+    <small>0.10 Alpha</small>
+</header>
+
+<main>
+    <section class="panel">
+        <h2>Создание публикации</h2>
+
+        <label>Тип публикации</label>
+        <select id="mode">
+            <option>Продажа</option>
+            <option>Хотелки</option>
+            <option>Обмен</option>
+            <option>Коллекция</option>
+        </select>
+
+        <label>Название бокса</label>
+        <input id="series" placeholder="Velvet Afterglow">
+
+        <label>Редкость</label>
+        <input id="rarity" placeholder="SSR, SCR, UR">
+
+        <label>Персонаж</label>
+        <input id="character" placeholder="Имя героини">
+
+        <label>Название канала</label>
+        <input id="channel" placeholder="@mycollection">
+
+        <label>Количество столбцов</label>
+        <select id="columns">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3" selected>3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+        </select>
+
+        <label>Оформление</label>
+        <select id="theme">
+            <option value="dark">Тёмное</option>
+            <option value="light">Светлое</option>
+            <option value="purple">Фиолетовое</option>
+            <option value="pink">Розовое</option>
+        </select>
+
+        <label class="upload">
+            ＋ Загрузить фотографии
+            <input id="files" type="file"
+                   accept="image/*" multiple hidden>
+        </label>
+        
+
+        <div class="database-panel">
+            <h3>📚 База карт</h3>
+
+            <p id="databaseCount">Карт в базе: 0</p>
+
+            <label class="upload">
+                📥 Импорт кардлиста
+                <input id="importDatabase"
+                    type="file"
+                    accept=".json"
+                    hidden>
+            </label>
+
+            <input id="databaseSearch"
+                placeholder="🔍 Номер, бокс, персонаж">
+
+            <div id="databaseResults"></div>
+
+            <button id="clearDatabase" class="secondary">
+                Очистить базу
+            </button>
+        </div>
+
+        <button id="recognizeAll">
+            ✨ Распознать все карты
+        </button>
+
+        <progress id="batchProgress"
+                value="0" max="100"
+                style="width:100%">
+        </progress>
+
+        <p id="batchStatus"></p>
+
+
+        <div class="project-panel">
+            <h3>📁 Проект</h3>
+
+            <p id="saveStatus">Автосохранение включено</p>
+
+            <button id="exportProject" class="secondary">
+                💾 Сохранить проект в файл
+            </button>
+
+            <label class="upload">
+                📂 Открыть проект
+                <input id="importProject" type="file"
+                    accept=".json" hidden>
+            </label>
+
+            <button id="newProject" class="secondary">
+                ＋ Новый проект
+            </button>
+        </div>
+
+
+
+        <div id="cardList"></div>
+
+        <button id="clear" class="secondary">
+            Очистить список
+        </button>
+    </section>
+
+    <section class="panel preview">
+        <h2>Предпросмотр</h2>
+
+        <canvas id="canvas" width="1080" height="500"></canvas>
+
+        <label>Текст публикации</label>
+        <textarea id="caption" rows="6"></textarea>
+
+        <button id="download">Скачать изображение</button>
+        <button id="copy" class="secondary">
+            Копировать текст
+        </button>
+        <button id="sharePost">
+            📤 Поделиться публикацией
+        </button>
+        <p id="status"></p>
+    </section>
+</main>
+
+<dialog id="recognitionDialog">
+    <h2>🔍 Распознавание карты</h2>
+
+    <p id="recognitionStatus"></p>
+
+    <progress id="recognitionProgress"
+              value="0" max="100">
+    </progress>
+
+    <div id="recognitionResults"></div>
+
+    <button id="closeRecognition" class="secondary">
+        Закрыть
+    </button>
+</dialog>
+
+
+<script src="data/sets/test.js"></script>
+<script src="data/catalog.js"></script>
+<script src="database.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="recognition.js"></script>
+<script src="smart-recognition.js"></script>
+<script src="storage.js"></script>
+<script src="telegram.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

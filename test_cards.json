@@ -1,0 +1,19 @@
+
+[
+    {
+        "series": "Test Collection",
+        "number": "SSR-001",
+        "rarity": "SSR",
+        "character": "Джинкс",
+        "fandom": "League of Legends",
+        "image": ""
+    },
+    {
+        "series": "Test Collection",
+        "number": "UR-002",
+        "rarity": "UR",
+        "character": "Синтия",
+        "fandom": "Pokemon",
+        "image": ""
+    }
+]
