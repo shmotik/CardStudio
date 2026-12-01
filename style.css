@@ -397,3 +397,53 @@ body.telegram-app {
 #sharePost:hover {
     background: #1c6eae;
 }
+
+
+/* Карточки каталога */
+
+.catalog-card {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+    margin-top: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    align-items: start;
+}
+
+.catalog-image {
+    width: 90px;
+    aspect-ratio: 398 / 544;
+    object-fit: contain;
+    border-radius: 6px;
+}
+
+.catalog-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.catalog-info strong {
+    display: block;
+    font-size: 15px;
+}
+
+.catalog-info p {
+    margin: 5px 0;
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+.catalog-info button {
+    width: 100%;
+    margin-top: 6px;
+    padding: 8px;
+    font-size: 12px;
+}
+
+#databaseResults {
+    max-height: 450px;
+    overflow-y: auto;
+}

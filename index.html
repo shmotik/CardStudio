@@ -5,14 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CardStudio</title>
-    <link rel="stylesheet" href="style.css?v=0121">
+    <link rel="stylesheet" href="style.css?v=0130">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
 
 <header>
     <h1>Card<span>Studio</span></h1>
-    <small>0.10 Alpha</small>
+    <small>0.13 Alpha</small>
 </header>
 
 <main>
@@ -118,7 +118,13 @@
             </button>
         </div>
 
-
+        <label class="upload">
+            📸 Загрузить группу карт
+            <input id="groupPhoto"
+                type="file"
+                accept="image/*"
+                hidden>
+        </label>
 
         <div id="cardList"></div>
 
@@ -164,6 +170,7 @@
 
 
 <script src="data/sets/test.js"></script>
+<script src="data/sets/ns17-y1.js"></script>
 <script src="data/catalog.js"></script>
 <script src="database.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -171,6 +178,6 @@
 <script src="smart-recognition.js"></script>
 <script src="storage.js"></script>
 <script src="telegram.js"></script>
-<script src="app.js?v=0121"></script>
+<script src="app.js?v=0130"></script>
 </body>
 </html>

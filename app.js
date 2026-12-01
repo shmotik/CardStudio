@@ -525,6 +525,7 @@ $("importDatabase").onchange = async event => {
     event.target.value = "";
 };
 
+
 function renderDatabaseResults() {
     const container = $("databaseResults");
     container.replaceChildren();
@@ -534,59 +535,133 @@ function renderDatabaseResults() {
     );
 
     results.forEach(result => {
-        const button = document.createElement("button");
+        const item = document.createElement("div");
+        item.className = "catalog-card";
 
-        button.className = "database-result";
+        const image = document.createElement("img");
+        image.className = "catalog-image";
+        image.alt = result.character || result.number;
 
-        button.textContent = [
-            result.character || "Карта",
-            result.series,
-            result.number,
-            result.rarity
-        ].filter(Boolean).join(" • ");
+        if (result.image) {
+            image.src = result.image;
+            image.loading = "lazy";
+        } else {
+            image.hidden = true;
+        }
 
-        button.onclick = () => {
+        const info = document.createElement("div");
+        info.className = "catalog-info";
+
+        const title = document.createElement("strong");
+        title.textContent =
+            result.character || "Неизвестный персонаж";
+
+        const series = document.createElement("p");
+        series.textContent = result.series;
+
+        const details = document.createElement("p");
+        details.textContent =
+            `${result.number} · ${result.rarity}`;
+
+        const add = document.createElement("button");
+        add.textContent = "＋ Добавить карту";
+        add.disabled = !result.image;
+
+        add.onclick = async () => {
+            add.disabled = true;
+
+            try {
+                const img = await CardRecognition.loadImage(
+                    result.image
+                );
+
+                cards.push({
+                    img,
+                    url: result.image,
+                    referenceImage: result.image,
+                    series: result.series || "",
+                    rarity: result.rarity || "",
+                    character: result.character || "",
+                    fandom: result.fandom || "",
+                    number: result.number || "",
+                    description: "",
+                    price: "",
+                    received: false,
+                    recognitionStatus: "matched"
+                });
+
+                renderList();
+                render();
+
+                $("status").textContent =
+                    "✅ Карта добавлена из каталога.";
+
+            } catch (error) {
+                $("status").textContent =
+                    "Не удалось загрузить изображение.";
+            } finally {
+                add.disabled = false;
+            }
+        };
+
+        const attach = document.createElement("button");
+        attach.className = "secondary";
+        attach.textContent = "Привязать к фото";
+
+        attach.onclick = () => {
             if (!cards.length) {
                 $("status").textContent =
                     "Сначала загрузите фотографию карты.";
                 return;
             }
 
-            const value = prompt(
-                "К какой фотографии применить данные? " +
-                `Введите номер от 1 до ${cards.length}`,
-                "1"
+            const answer = prompt(
+                `Введите номер фотографии от 1 до ${cards.length}:`
             );
 
-            if (value === null) return;
+            if (answer === null) return;
 
-            const index = Number(value) - 1;
+            const index = Number(answer) - 1;
 
-            if (!Number.isInteger(index) || !cards[index]) {
-                $("status").textContent =
-                    "Неверный номер фотографии.";
+            if (
+                !Number.isInteger(index) ||
+                index < 0 ||
+                index >= cards.length
+            ) {
                 return;
             }
 
             Object.assign(cards[index], {
-                series: result.series,
-                number: result.number,
-                rarity: result.rarity,
-                character: result.character,
-                fandom: result.fandom,
-                referenceImage: result.image
+                series: result.series || "",
+                rarity: result.rarity || "",
+                character: result.character || "",
+                fandom: result.fandom || "",
+                number: result.number || "",
+                referenceImage: result.image || "",
+                recognitionStatus: "matched",
+                recognitionCandidates: []
             });
 
             renderList();
             render();
 
             $("status").textContent =
-                "✅ Информация о карте заполнена.";
+                "✅ Данные привязаны к фотографии.";
         };
 
-        container.append(button);
+        info.append(
+            title,
+            series,
+            details,
+            add,
+            attach
+        );
+
+        item.append(image, info);
+        container.append(item);
     });
 }
+
 
 $("databaseSearch").oninput = renderDatabaseResults;
 
@@ -1144,3 +1219,122 @@ $("sharePost").onclick = async () => {
     }
 };
 
+
+$("groupPhoto").onchange = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const layout = prompt(
+        "Количество карт в каждом ряду через запятую:",
+        "3,3"
+    );
+
+    if (!layout) return;
+
+    const rows = layout.split(",").map(Number);
+
+    if (rows.some(n =>
+        !Number.isInteger(n) || n < 1 || n > 20
+    )) {
+        alert("Некорректная сетка");
+        return;
+    }
+
+    const margins = prompt(
+        "Отступы в %: слева, сверху, справа, снизу",
+        "5,3,5,5"
+    );
+
+    if (margins === null) return;
+
+    const m = margins.split(",").map(Number);
+
+    if (
+        m.length !== 4 ||
+        m.some(n => !Number.isFinite(n) || n < 0) ||
+        m[0] + m[2] >= 100 ||
+        m[1] + m[3] >= 100
+    ) {
+        alert("Некорректные отступы");
+        return;
+    }
+
+    const source = URL.createObjectURL(file);
+
+    try {
+        const img = await CardRecognition.loadImage(source);
+
+        const left = img.naturalWidth * m[0] / 100;
+        const top = img.naturalHeight * m[1] / 100;
+
+        const width = img.naturalWidth *
+            (1 - (m[0] + m[2]) / 100);
+
+        const height = img.naturalHeight *
+            (1 - (m[1] + m[3]) / 100);
+
+        const columns = Math.max(...rows);
+        const cellW = width / columns;
+        const cellH = height / rows.length;
+
+        let count = 0;
+
+        for (let row = 0; row < rows.length; row++) {
+            for (let col = 0; col < rows[row]; col++) {
+
+                const crop = document.createElement("canvas");
+
+                crop.width = 398;
+                crop.height = 544;
+
+                const context = crop.getContext("2d");
+
+                context.drawImage(
+                    img,
+                    left + col * cellW + cellW * 0.02,
+                    top + row * cellH + cellH * 0.02,
+                    cellW * 0.96,
+                    cellH * 0.96,
+                    0, 0,
+                    crop.width,
+                    crop.height
+                );
+
+                const data = crop.toDataURL(
+                    "image/webp", 0.95
+                );
+
+                const cardImage =
+                    await CardRecognition.loadImage(data);
+
+                cards.push({
+                    img: cardImage,
+                    url: data,
+                    series: $("series").value,
+                    rarity: $("rarity").value,
+                    character: "",
+                    fandom: "",
+                    number: "",
+                    description: "",
+                    price: "",
+                    received: false
+                });
+
+                count++;
+            }
+        }
+
+        renderList();
+        render();
+
+        $("status").textContent =
+            `Добавлено отдельных карт: ${count}`;
+
+    } catch (error) {
+        $("status").textContent =
+            "Ошибка разделения: " + error.message;
+    } finally {
+        URL.revokeObjectURL(source);
+        event.target.value = "";
+    }
+};
