@@ -144,6 +144,7 @@ function renderList() {
 
         const received = document.createElement("button");
         received.className = "secondary";
+        received.hidden = $("mode").value !== "Хотелки";
         received.textContent = card.received
             ? "✓ Получена"
             : "Отметить полученной";
@@ -434,7 +435,13 @@ $("files").addEventListener("change", async event => {
     "mode", "series", "rarity", "character",
     "channel", "columns", "theme"
 ].forEach(id => {
-    $(id).addEventListener("input", render);
+    $(id).addEventListener("input", () => {
+        if (id === "mode") {
+            renderList();
+        }
+
+        render();
+    });
 });
 
 $("download").onclick = () => {
