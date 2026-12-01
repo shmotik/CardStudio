@@ -1,0 +1,10 @@
+# Локальные инструменты импорта
+import_waifucards.py
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Временные файлы
+downloads/
