@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CardStudio 0.14.3</title>
+<title>CardStudio 0.14.4</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
 <style>
@@ -118,7 +118,7 @@ label { display: block; }
 <main>
 
 <h1>CardStudio</h1>
-<small>0.14.3 Alpha</small>
+<small>0.14.4 Alpha</small>
 
 <div class="panel">
 
@@ -134,8 +134,9 @@ label { display: block; }
         <button id="group">Группы</button>
     </div>
 
-    <input id="price" type="number"
-           min="0" placeholder="Цена, ₽">
+    <input id="price" type="text"
+       maxlength="40"
+       placeholder="Цена или текст">
 
     <select id="unit">
         <option value=" / шт.">За одну карту</option>
@@ -153,6 +154,29 @@ label { display: block; }
 <div class="panel">
 
     <canvas id="canvas" width="1080" height="600"></canvas>
+
+    <div id="labelEditor" hidden
+        style="margin-top:12px;padding:12px;background:#30303e;border-radius:10px">
+
+        <label>Редактирование ценника</label>
+
+        <input id="editText" type="text"
+            maxlength="40"
+            placeholder="Цена или текст">
+
+        <div class="row">
+            <button id="saveLabel">Сохранить</button>
+            <button id="deleteLabel"
+                    style="background:#a83d4b">
+                Удалить
+            </button>
+        </div>
+
+        <button id="cancelEdit" class="secondary"
+                style="width:100%">
+            Отмена
+        </button>
+    </div>
 
     <div class="row">
         <button id="undo" class="secondary">↶ Отменить</button>
@@ -213,6 +237,9 @@ let labels = [];
 let pending = [];
 let history = [];
 let dragging = null;
+let selectedLabel = null;
+let dragStart = null;
+let dragMoved = false;
 
 function status(message) {
     $("status").textContent = message;
@@ -224,6 +251,7 @@ function remember() {
 }
 
 function setMode(value) {
+    closeEditor();
     mode = value;
     pending = [];
 
@@ -352,6 +380,7 @@ $("photo").onchange = event => {
     const img = new Image();
 
     img.onload = () => {
+        closeEditor();
         photo = img;
 
         const scale = Math.min(
@@ -383,13 +412,16 @@ $("photo").onchange = event => {
 function getPrice() {
     const value = $("price").value.trim();
 
-    if (!value || !Number.isFinite(Number(value))
-        || Number(value) < 0) {
-        status("Введите корректную цену.");
+    if (!value) {
+        status("Введите цену или текст.");
         return null;
     }
 
-    return `${Number(value)} ₽`;
+    if (/^\d+([.,]\d+)?$/.test(value)) {
+        return value + " ₽";
+    }
+
+    return value;
 }
 
 $("applyPrice").onclick = () => {
@@ -404,7 +436,9 @@ $("applyPrice").onclick = () => {
         labels = [{
             x: 0.5,
             y: 0.92,
-            text: price + $("unit").value
+            text: price.endsWith(" ₽")
+                ? price + $("unit").value
+                : price
         }];
 
     } else if (mode === "group") {
@@ -431,6 +465,72 @@ $("applyPrice").onclick = () => {
     status("Цена добавлена.");
 };
 
+
+function closeEditor() {
+    selectedLabel = null;
+    $("labelEditor").hidden = true;
+}
+
+function openEditor(label) {
+    selectedLabel = label;
+    $("editText").value = label.text;
+    $("labelEditor").hidden = false;
+
+    $("labelEditor").scrollIntoView({
+        behavior: "smooth",
+        block: "nearest"
+    });
+}
+
+$("saveLabel").onclick = () => {
+    if (!selectedLabel ||
+        !labels.includes(selectedLabel)) {
+        return closeEditor();
+    }
+
+    let value = $("editText").value.trim();
+
+    if (!value) {
+        return status("Введите цену или текст.");
+    }
+
+    if (/^\d+([.,]\d+)?$/.test(value)) {
+        value += " ₽";
+    }
+
+    remember();
+    selectedLabel.text = value;
+
+    closeEditor();
+    render();
+
+    status("Ценник изменён.");
+};
+
+$("deleteLabel").onclick = () => {
+    if (!selectedLabel ||
+        !labels.includes(selectedLabel)) {
+        return closeEditor();
+    }
+
+    remember();
+
+    labels = labels.filter(
+        label => label !== selectedLabel
+    );
+
+    closeEditor();
+    render();
+
+    status("Ценник удалён.");
+};
+
+$("cancelEdit").onclick = () => {
+    closeEditor();
+    render();
+};
+
+
 function position(event) {
     const rect = canvas.getBoundingClientRect();
 
@@ -441,6 +541,7 @@ function position(event) {
             (event.clientY - rect.top) / rect.height))
     };
 }
+
 
 canvas.onpointerdown = event => {
     if (!photo) return;
@@ -459,26 +560,44 @@ canvas.onpointerdown = event => {
     });
 
     if (hit) {
-        remember();
         dragging = hit;
+
+        dragStart = {
+            x: event.clientX,
+            y: event.clientY,
+            offsetX: hit.x - point.x,
+            offsetY: hit.y - point.y
+        };
+
+        dragMoved = false;
+
         canvas.setPointerCapture(event.pointerId);
         return;
     }
 
+    closeEditor();
+
     if (mode === "single") {
         const price = getPrice();
+
         if (price === null) return;
 
         remember();
-        labels.push({ ...point, text: price });
+        labels.push({...point, text: price});
 
     } else if (mode === "group") {
         const index = pending.findIndex(p =>
-            Math.hypot(p.x - point.x, p.y - point.y) < 0.035
+            Math.hypot(
+                p.x - point.x,
+                p.y - point.y
+            ) < 0.035
         );
 
-        if (index >= 0) pending.splice(index, 1);
-        else pending.push(point);
+        if (index >= 0) {
+            pending.splice(index, 1);
+        } else {
+            pending.push(point);
+        }
 
         status(`Выбрано карт: ${pending.length}`);
     }
@@ -487,16 +606,52 @@ canvas.onpointerdown = event => {
 };
 
 canvas.onpointermove = event => {
-    if (!dragging) return;
+    if (!dragging || !dragStart) return;
 
-    Object.assign(dragging, position(event));
+    const distance = Math.hypot(
+        event.clientX - dragStart.x,
+        event.clientY - dragStart.y
+    );
+
+    if (!dragMoved && distance < 8) return;
+
+    if (!dragMoved) {
+        remember();
+        closeEditor();
+        dragMoved = true;
+    }
+
+    const point = position(event);
+
+    dragging.x = Math.max(0, Math.min(
+        1, point.x + dragStart.offsetX
+    ));
+
+    dragging.y = Math.max(0, Math.min(
+        1, point.y + dragStart.offsetY
+    ));
+
     render();
 };
 
-canvas.onpointerup = () => dragging = null;
-canvas.onpointercancel = () => dragging = null;
+canvas.onpointerup = () => {
+    if (dragging && !dragMoved) {
+        openEditor(dragging);
+    }
+
+    dragging = null;
+    dragStart = null;
+    dragMoved = false;
+};
+
+canvas.onpointercancel = () => {
+    dragging = null;
+    dragStart = null;
+    dragMoved = false;
+};
 
 $("undo").onclick = () => {
+    closeEditor();
     if (pending.length) {
         pending.pop();
     } else if (history.length) {
@@ -507,6 +662,7 @@ $("undo").onclick = () => {
 };
 
 $("clear").onclick = () => {
+    closeEditor();
     remember();
     labels = [];
     pending = [];
