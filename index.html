@@ -576,14 +576,8 @@ $("download").onclick = async () => {
                 );
             }
 
-            tg.downloadFile({
-                url: result.url,
-                file_name: "CardStudio.png"
-            }, accepted => {
-                status(accepted
-                    ? "Скачивание запущено."
-                    : "Скачивание отменено.");
-            });
+            tg.openLink(result.url);
+            status("Ссылка на скачивание открыта в браузере.");
 
         } else {
             const url = URL.createObjectURL(blob);
