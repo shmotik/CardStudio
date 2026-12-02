@@ -591,18 +591,41 @@ $("copy").onclick = async () => {
 const API_URL =
     "https://cardstudio-api.shmatkov-03.workers.dev";
 
+
+let preparedId = null;
+
 $("publish").onclick = async () => {
+    const button = $("publish");
+
     if (!photo) {
         return status("Загрузите фотографию.");
     }
 
     if (!tg?.initData) {
-        return status("Откройте CardStudio через Telegram.");
+        return status("Откройте приложение через Telegram.");
     }
 
     if (!tg.isVersionAtLeast("8.0") ||
         typeof tg.shareMessage !== "function") {
-        return status("Обновите приложение Telegram.");
+        return status("Обновите Telegram.");
+    }
+
+    if (preparedId) {
+        try {
+            tg.shareMessage(preparedId, success => {
+                if (success) {
+                    preparedId = null;
+                    button.textContent = "📤 Опубликовать в Telegram";
+                    status("Публикация отправлена!");
+                } else {
+                    status("Отправка отменена. Попробуйте снова.");
+                }
+            });
+        } catch (error) {
+            status("Ошибка Telegram: " + error.message);
+        }
+
+        return;
     }
 
     if ($("caption").value.length > 1024) {
@@ -610,18 +633,15 @@ $("publish").onclick = async () => {
     }
 
     if (!confirm(
-        "Фотография будет временно загружена " +
-        "на сервер CardStudio и в технический канал Telegram. Продолжить?"
+        "Фотография будет временно загружена на сервер " +
+        "CardStudio и в технический канал Telegram. Продолжить?"
     )) return;
 
-    const button = $("publish");
-
     button.disabled = true;
-    button.textContent = "⏳ Подготовка публикации...";
+    button.textContent = "⏳ Подготовка...";
 
     try {
         const blob = await getBlob();
-
         const form = new FormData();
 
         form.append("initData", tg.initData);
@@ -638,37 +658,25 @@ $("publish").onclick = async () => {
 
         const result = await response.json();
 
-        if (!response.ok || !result.ok) {
-            throw new Error(
-                result.error || "Ошибка сервера"
-            );
+        if (!response.ok || !result.ok || !result.id) {
+            throw new Error(result.error || "Ошибка сервера");
         }
 
-        status("Выберите чат для публикации.");
+        preparedId = result.id;
 
-        await new Promise(resolve => {
-            tg.shareMessage(result.id, success => {
-                if (success) {
-                    status("Публикация отправлена!");
-                    tg.HapticFeedback?.notificationOccurred(
-                        "success"
-                    );
-                } else {
-                    status("Отправка не завершена.");
-                }
-
-                resolve();
-            });
-        });
+        status("Публикация готова. Нажмите кнопку отправки.");
 
     } catch (error) {
         status("Ошибка: " + error.message);
 
     } finally {
         button.disabled = false;
-        button.textContent = "📤 Опубликовать в Telegram";
+        button.textContent = preparedId
+            ? "📨 Отправить в Telegram"
+            : "📤 Опубликовать в Telegram";
     }
 };
+
 
 
 render();
