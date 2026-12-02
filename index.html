@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CardStudio 0.14.2</title>
+<title>CardStudio 0.14.3</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
 <style>
@@ -118,7 +118,7 @@ label { display: block; }
 <main>
 
 <h1>CardStudio</h1>
-<small>0.14.2 Alpha</small>
+<small>0.14.3 Alpha</small>
 
 <div class="panel">
 
@@ -187,10 +187,10 @@ label { display: block; }
 
     <button id="publish">📤 Опубликовать в Telegram</button>
 
-    <div class="row">
-        <button id="download" class="secondary">💾 Скачать</button>
-        <button id="copy" class="secondary">📋 Копировать</button>
-    </div>
+    <button id="sendPhoto" class="secondary"
+            style="width:100%;margin-top:8px">
+        📷 Получить фото
+    </button>
 
     <p id="status"></p>
 
@@ -531,158 +531,31 @@ function getBlob() {
 }
 
 
-$("download").onclick = async () => {
-    if (!photo) {
-        return status("Загрузите фотографию.");
-    }
-
-    const button = $("download");
-
-    button.disabled = true;
-    button.textContent = "⏳ Подготовка...";
-
-    try {
-        const blob = await getBlob();
-
-        if (tg?.initData) {
-            if (!tg.isVersionAtLeast("8.0") ||
-                typeof tg.downloadFile !== "function") {
-                return status("Обновите Telegram.");
-            }
-
-            if (!confirm(
-                "Для скачивания фотография будет временно " +
-                "загружена на сервер CardStudio и в Telegram."
-            )) return;
-
-            const form = new FormData();
-
-            form.append("initData", tg.initData);
-            form.append("photo", blob, "CardStudio.png");
-
-            const response = await fetch(
-                API_URL + "/prepare-download",
-                {
-                    method: "POST",
-                    body: form
-                }
-            );
-
-            const result = await response.json();
-
-            if (!response.ok || !result.ok) {
-                throw new Error(
-                    result.error || "Ошибка сервера"
-                );
-            }
-
-            tg.openLink(result.url);
-            status("Ссылка на скачивание открыта в браузере.");
-
-        } else {
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-
-            link.href = url;
-            link.download = "CardStudio.png";
-
-            document.body.append(link);
-            link.click();
-            link.remove();
-
-            setTimeout(() => {
-                URL.revokeObjectURL(url);
-            }, 30000);
-
-            status("Запрошено скачивание.");
-        }
-
-    } catch (error) {
-        status("Ошибка скачивания: " + error.message);
-
-    } finally {
-        button.disabled = false;
-        button.textContent = "💾 Скачать";
-    }
-};
-
-
-$("copy").onclick = async () => {
-    const field = $("caption");
-
-    try {
-        await navigator.clipboard.writeText(field.value);
-        status("Текст скопирован.");
-
-    } catch {
-        field.focus();
-        field.select();
-        field.setSelectionRange(0, field.value.length);
-
-        let copied = false;
-
-        try {
-            copied = document.execCommand("copy");
-        } catch {}
-
-        status(copied
-            ? "Текст скопирован."
-            : "Текст выделен. Скопируйте его вручную.");
-    }
-};
-
 
 const API_URL =
     "https://cardstudio-api.shmatkov-03.workers.dev";
 
-
-let preparedId = null;
-
-$("publish").onclick = async () => {
-    const button = $("publish");
-
+async function sendToTelegram(withCaption) {
     if (!photo) {
         return status("Загрузите фотографию.");
     }
 
     if (!tg?.initData) {
-        return status("Откройте приложение через Telegram.");
+        return status("Откройте CardStudio через Telegram.");
     }
 
-    if (!tg.isVersionAtLeast("8.0") ||
-        typeof tg.shareMessage !== "function") {
-        return status("Обновите Telegram.");
-    }
+    const caption = withCaption
+        ? $("caption").value
+        : "";
 
-    if (preparedId) {
-        try {
-            tg.shareMessage(preparedId, success => {
-                if (success) {
-                    preparedId = null;
-                    button.textContent = "📤 Опубликовать в Telegram";
-                    status("Публикация отправлена!");
-                } else {
-                    status("Отправка отменена. Попробуйте снова.");
-                }
-            });
-        } catch (error) {
-            status("Ошибка Telegram: " + error.message);
-        }
-
-        return;
-    }
-
-    if ($("caption").value.length > 1024) {
+    if (caption.length > 1024) {
         return status("Описание слишком длинное.");
     }
 
-    if (!confirm(
-        "Фотография будет временно загружена на сервер " +
-        "CardStudio и в технический канал Telegram. Продолжить?"
-    )) return;
+    $("publish").disabled = true;
+    $("sendPhoto").disabled = true;
 
-    button.disabled = true;
-    button.textContent = "⏳ Подготовка...";
+    status("⏳ Отправка...");
 
     try {
         const blob = await getBlob();
@@ -690,10 +563,10 @@ $("publish").onclick = async () => {
 
         form.append("initData", tg.initData);
         form.append("photo", blob, "CardStudio.png");
-        form.append("caption", $("caption").value);
+        form.append("caption", caption);
 
         const response = await fetch(
-            API_URL + "/prepare",
+            API_URL + "/send-to-user",
             {
                 method: "POST",
                 body: form
@@ -702,28 +575,25 @@ $("publish").onclick = async () => {
 
         const result = await response.json();
 
-        if (!response.ok || !result.ok || !result.id) {
-            throw new Error(result.error || "Ошибка сервера");
+        if (!response.ok || !result.ok) {
+            throw new Error(
+                result.error || "Ошибка сервера"
+            );
         }
 
-        preparedId = result.id;
-
-        status("Публикация готова. Нажмите кнопку отправки.");
+        status(withCaption
+            ? "Готовый пост отправлен в чат с ботом."
+            : "Фотография отправлена в чат с ботом."
+        );
 
     } catch (error) {
         status("Ошибка: " + error.message);
 
     } finally {
-        button.disabled = false;
-        button.textContent = preparedId
-            ? "📨 Отправить в Telegram"
-            : "📤 Опубликовать в Telegram";
+        $("publish").disabled = false;
+        $("sendPhoto").disabled = false;
     }
-};
+}
 
-
-
-render();
-</script>
-</body>
-</html>
+$("publish").onclick = () => sendToTelegram(true);
+$("sendPhoto").onclick = () => sendToTelegram(false);
