@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CardStudio 0.14.1</title>
+<title>CardStudio 0.14.2</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
 <style>
@@ -118,7 +118,7 @@ label { display: block; }
 <main>
 
 <h1>CardStudio</h1>
-<small>0.14.1 Alpha</small>
+<small>0.14.2 Alpha</small>
 
 <div class="panel">
 
@@ -530,38 +530,88 @@ function getBlob() {
     });
 }
 
+
 $("download").onclick = async () => {
-    if (!photo) return status("Загрузите фотографию.");
+    if (!photo) {
+        return status("Загрузите фотографию.");
+    }
+
+    const button = $("download");
+
+    button.disabled = true;
+    button.textContent = "⏳ Подготовка...";
 
     try {
         const blob = await getBlob();
-        const file = new File(
-            [blob], "CardStudio.png", {type:"image/png"}
-        );
 
-        if (navigator.share &&
-            navigator.canShare?.({files:[file]})) {
-            await navigator.share({files:[file]});
-            return;
+        if (tg?.initData) {
+            if (!tg.isVersionAtLeast("8.0") ||
+                typeof tg.downloadFile !== "function") {
+                return status("Обновите Telegram.");
+            }
+
+            if (!confirm(
+                "Для скачивания фотография будет временно " +
+                "загружена на сервер CardStudio и в Telegram."
+            )) return;
+
+            const form = new FormData();
+
+            form.append("initData", tg.initData);
+            form.append("photo", blob, "CardStudio.png");
+
+            const response = await fetch(
+                API_URL + "/prepare-download",
+                {
+                    method: "POST",
+                    body: form
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok || !result.ok) {
+                throw new Error(
+                    result.error || "Ошибка сервера"
+                );
+            }
+
+            tg.downloadFile({
+                url: result.url,
+                file_name: "CardStudio.png"
+            }, accepted => {
+                status(accepted
+                    ? "Скачивание запущено."
+                    : "Скачивание отменено.");
+            });
+
+        } else {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+
+            link.href = url;
+            link.download = "CardStudio.png";
+
+            document.body.append(link);
+            link.click();
+            link.remove();
+
+            setTimeout(() => {
+                URL.revokeObjectURL(url);
+            }, 30000);
+
+            status("Запрошено скачивание.");
         }
 
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "CardStudio.png";
-        document.body.append(link);
-        link.click();
-        link.remove();
-
-        setTimeout(() => URL.revokeObjectURL(url), 30000);
-
-        status("Запрошено скачивание.");
-
     } catch (error) {
-        if (error.name !== "AbortError")
-            status("Скачивание недоступно в этом клиенте.");
+        status("Ошибка скачивания: " + error.message);
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "💾 Скачать";
     }
 };
+
 
 $("copy").onclick = async () => {
     const field = $("caption");
