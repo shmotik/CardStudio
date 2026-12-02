@@ -2,182 +2,676 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CardStudio</title>
-    <link rel="stylesheet" href="style.css?v=0130">
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CardStudio 0.14.1</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #171720;
+    color: #eee;
+    font: 15px Arial, sans-serif;
+}
+
+main {
+    max-width: 760px;
+    margin: auto;
+    padding: 14px;
+}
+
+h1 { margin: 5px 0; }
+
+small { color: #999; }
+
+.panel {
+    background: #242430;
+    padding: 14px;
+    margin: 12px 0;
+    border-radius: 12px;
+}
+
+button, input, select, textarea {
+    font: inherit;
+    border-radius: 8px;
+    border: 1px solid #444;
+    padding: 11px;
+    color: white;
+    background: #30303e;
+    min-width: 0;
+}
+
+input, select, textarea {
+    width: 100%;
+    margin: 5px 0;
+}
+
+input[type="color"] {
+    height: 45px;
+    padding: 4px;
+}
+
+button {
+    cursor: pointer;
+    background: #7654bd;
+    border: none;
+    min-height: 44px;
+}
+
+button.secondary { background: #383846; }
+
+button.active { background: #9471e2; }
+
+button:disabled { opacity: .5; }
+
+.row {
+    display: flex;
+    gap: 7px;
+    margin: 7px 0;
+}
+
+.row > * { flex: 1; }
+
+.upload {
+    display: block;
+    padding: 24px;
+    text-align: center;
+    border: 2px dashed #8063b9;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+canvas {
+    width: 100%;
+    display: block;
+    border-radius: 8px;
+    touch-action: none;
+    background: #111;
+}
+
+label { display: block; }
+
+#publish {
+    width: 100%;
+    background: #2481cc;
+}
+
+#status {
+    color: #c6b6ed;
+    font-size: 13px;
+}
+
+#hint {
+    color: #bbb;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+[hidden] { display: none !important; }
+</style>
 </head>
+
 <body>
-
-<header>
-    <h1>Card<span>Studio</span></h1>
-    <small>0.13 Alpha</small>
-</header>
-
 <main>
-    <section class="panel">
-        <h2>Создание публикации</h2>
 
-        <label>Тип публикации</label>
-        <select id="mode">
-            <option>Продажа</option>
-            <option>Хотелки</option>
-            <option>Обмен</option>
-            <option>Коллекция</option>
-        </select>
+<h1>CardStudio</h1>
+<small>0.14.1 Alpha</small>
 
-        <label>Название бокса</label>
-        <input id="series" placeholder="Velvet Afterglow">
+<div class="panel">
 
-        <label>Редкость</label>
-        <input id="rarity" placeholder="SSR, SCR, UR">
+    <label class="upload">
+        📸 Загрузить фотографию
+        <input id="photo" type="file"
+               accept="image/*" hidden>
+    </label>
 
-        <label>Персонаж</label>
-        <input id="character" placeholder="Имя героини">
+    <div class="row">
+        <button id="all" class="active">Общая</button>
+        <button id="single">Отдельная</button>
+        <button id="group">Группы</button>
+    </div>
 
-        <label>Название канала</label>
-        <input id="channel" placeholder="@mycollection">
+    <input id="price" type="number"
+           min="0" placeholder="Цена, ₽">
 
-        <label>Количество столбцов</label>
-        <select id="columns">
-            <option value="1">1</option>
-            <option value="2">2</option>
-            <option value="3" selected>3</option>
-            <option value="4">4</option>
-            <option value="5">5</option>
-        </select>
+    <select id="unit">
+        <option value=" / шт.">За одну карту</option>
+        <option value=" за всё">За весь лот</option>
+    </select>
 
-        <label>Оформление</label>
-        <select id="theme">
-            <option value="dark">Тёмное</option>
-            <option value="light">Светлое</option>
-            <option value="purple">Фиолетовое</option>
-            <option value="pink">Розовое</option>
-        </select>
+    <button id="applyPrice" style="width:100%">
+        Применить цену
+    </button>
 
-        <label class="upload">
-            ＋ Загрузить фотографии
-            <input id="files" type="file"
-                   accept="image/*" multiple hidden>
-        </label>
-        
+    <p id="hint">Укажи общую цену фотографии.</p>
 
-        <div class="database-panel">
-            <h3>📚 База карт</h3>
+</div>
 
-            <p id="databaseCount">Карт в базе: 0</p>
+<div class="panel">
 
-            <label class="upload">
-                📥 Импорт кардлиста
-                <input id="importDatabase"
-                    type="file"
-                    accept=".json"
-                    hidden>
-            </label>
+    <canvas id="canvas" width="1080" height="600"></canvas>
 
-            <input id="databaseSearch"
-                placeholder="🔍 Номер, бокс, персонаж">
+    <div class="row">
+        <button id="undo" class="secondary">↶ Отменить</button>
+        <button id="clear" class="secondary">Очистить цены</button>
+    </div>
 
-            <div id="databaseResults"></div>
+</div>
 
-            <button id="clearDatabase" class="secondary">
-                Очистить базу
-            </button>
+<div class="panel">
+
+    <label>Размер ценников</label>
+    <input id="size" type="range"
+           min="18" max="90" value="38">
+
+    <div class="row">
+        <div>
+            <label>Цвет фона</label>
+            <input id="color" type="color" value="#18151e">
         </div>
 
-        <button id="recognizeAll">
-            ✨ Распознать все карты
-        </button>
-
-        <progress id="batchProgress"
-                value="0" max="100"
-                style="width:100%">
-        </progress>
-
-        <p id="batchStatus"></p>
-
-
-        <div class="project-panel">
-            <h3>📁 Проект</h3>
-
-            <p id="saveStatus">Автосохранение включено</p>
-
-            <button id="exportProject" class="secondary">
-                💾 Сохранить проект в файл
-            </button>
-
-            <label class="upload">
-                📂 Открыть проект
-                <input id="importProject" type="file"
-                    accept=".json" hidden>
-            </label>
-
-            <button id="newProject" class="secondary">
-                ＋ Новый проект
-            </button>
+        <div>
+            <label>Цвет текста</label>
+            <input id="textColor" type="color" value="#ffffff">
         </div>
+    </div>
 
-        <label class="upload">
-            📸 Загрузить группу карт
-            <input id="groupPhoto"
-                type="file"
-                accept="image/*"
-                hidden>
-        </label>
+    <input id="channel"
+           placeholder="@НазваниеКанала">
 
-        <div id="cardList"></div>
+    <textarea id="caption" rows="4"
+              placeholder="Описание и хештеги"></textarea>
 
-        <button id="clear" class="secondary">
-            Очистить список
-        </button>
-    </section>
+    <button id="publish">📤 Опубликовать в Telegram</button>
 
-    <section class="panel preview">
-        <h2>Предпросмотр</h2>
+    <div class="row">
+        <button id="download" class="secondary">💾 Скачать</button>
+        <button id="copy" class="secondary">📋 Копировать</button>
+    </div>
 
-        <canvas id="canvas" width="1080" height="500"></canvas>
+    <p id="status"></p>
 
-        <label>Текст публикации</label>
-        <textarea id="caption" rows="6"></textarea>
+</div>
 
-        <button id="download">Скачать изображение</button>
-        <button id="copy" class="secondary">
-            Копировать текст
-        </button>
-        <button id="sharePost">
-            📤 Поделиться публикацией
-        </button>
-        <p id="status"></p>
-    </section>
 </main>
 
-<dialog id="recognitionDialog">
-    <h2>🔍 Распознавание карты</h2>
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $("canvas");
+const ctx = canvas.getContext("2d");
 
-    <p id="recognitionStatus"></p>
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
 
-    <progress id="recognitionProgress"
-              value="0" max="100">
-    </progress>
+let photo = null;
+let mode = "all";
+let labels = [];
+let pending = [];
+let history = [];
+let dragging = null;
 
-    <div id="recognitionResults"></div>
+function status(message) {
+    $("status").textContent = message;
+}
 
-    <button id="closeRecognition" class="secondary">
-        Закрыть
-    </button>
-</dialog>
+function remember() {
+    history.push(JSON.stringify(labels));
+    if (history.length > 50) history.shift();
+}
+
+function setMode(value) {
+    mode = value;
+    pending = [];
+
+    ["all", "single", "group"].forEach(id => {
+        $(id).classList.toggle("active", id === mode);
+    });
+
+    $("unit").hidden = mode !== "all";
+
+    $("hint").textContent = {
+        all: "Введи цену и нажми «Применить цену».",
+        single: "Введи цену и нажми на нужную карту.",
+        group: "Отметь несколько карт на фото, введи цену и нажми «Применить цену»."
+    }[mode];
+
+    render();
+}
+
+["all", "single", "group"].forEach(id => {
+    $(id).onclick = () => setMode(id);
+});
+
+function drawLabel(label) {
+    const size = Number($("size").value) *
+        canvas.width / 1080;
+
+    ctx.font = `bold ${size}px Arial`;
+
+    const width = ctx.measureText(label.text).width + size;
+    const height = size * 1.65;
+
+    const x = Math.max(width / 2,
+        Math.min(canvas.width - width / 2,
+                 label.x * canvas.width));
+
+    const y = Math.max(height / 2,
+        Math.min(canvas.height - height / 2,
+                 label.y * canvas.height));
+
+    ctx.fillStyle = $("color").value;
+    ctx.beginPath();
+    ctx.roundRect(
+        x - width / 2,
+        y - height / 2,
+        width,
+        height,
+        size * 0.3
+    );
+    ctx.fill();
+
+    ctx.fillStyle = $("textColor").value;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label.text, x, y);
+
+    label.bounds = {
+        x: x - width / 2,
+        y: y - height / 2,
+        w: width,
+        h: height
+    };
+}
+
+function render(showPending = true) {
+    ctx.fillStyle = "#171720";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (!photo) {
+        ctx.fillStyle = "#aaa";
+        ctx.font = "30px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(
+            "Загрузите фотографию",
+            canvas.width / 2,
+            canvas.height / 2
+        );
+        return;
+    }
+
+    ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
+
+    labels.forEach(drawLabel);
+
+    if (showPending) {
+        pending.forEach(point => {
+            ctx.beginPath();
+            ctx.arc(
+                point.x * canvas.width,
+                point.y * canvas.height,
+                canvas.width * 0.018,
+                0, Math.PI * 2
+            );
+            ctx.fillStyle = "#8b5cf6";
+            ctx.fill();
+            ctx.strokeStyle = "#fff";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        });
+    }
+
+    const channel = $("channel").value.trim();
+
+    if (channel) {
+        const fontSize = canvas.width * 0.028;
+        ctx.font = `bold ${fontSize}px Arial`;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "bottom";
+
+        ctx.strokeStyle = "#000";
+        ctx.lineWidth = 4;
+        ctx.strokeText(channel,
+            canvas.width - 15, canvas.height - 12);
+
+        ctx.fillStyle = "#fff";
+        ctx.fillText(channel,
+            canvas.width - 15, canvas.height - 12);
+    }
+}
+
+$("photo").onchange = event => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+
+    img.onload = () => {
+        photo = img;
+
+        const scale = Math.min(
+            1,
+            2400 / Math.max(img.width, img.height)
+        );
+
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+
+        labels = [];
+        pending = [];
+        history = [];
+
+        render();
+        URL.revokeObjectURL(url);
+        status("Фотография загружена.");
+    };
+
+    img.onerror = () => {
+        URL.revokeObjectURL(url);
+        status("Не удалось открыть фотографию.");
+    };
+
+    img.src = url;
+    event.target.value = "";
+};
+
+function getPrice() {
+    const value = $("price").value.trim();
+
+    if (!value || !Number.isFinite(Number(value))
+        || Number(value) < 0) {
+        status("Введите корректную цену.");
+        return null;
+    }
+
+    return `${Number(value)} ₽`;
+}
+
+$("applyPrice").onclick = () => {
+    if (!photo) return status("Загрузите фотографию.");
+
+    const price = getPrice();
+    if (price === null) return;
+
+    if (mode === "all") {
+        remember();
+
+        labels = [{
+            x: 0.5,
+            y: 0.92,
+            text: price + $("unit").value
+        }];
+
+    } else if (mode === "group") {
+        if (!pending.length) {
+            return status("Отметьте карты на фотографии.");
+        }
+
+        remember();
+
+        pending.forEach(point => {
+            labels.push({
+                ...point,
+                text: price
+            });
+        });
+
+        pending = [];
+
+    } else {
+        return status("Нажмите на нужную карту.");
+    }
+
+    render();
+    status("Цена добавлена.");
+};
+
+function position(event) {
+    const rect = canvas.getBoundingClientRect();
+
+    return {
+        x: Math.max(0, Math.min(1,
+            (event.clientX - rect.left) / rect.width)),
+        y: Math.max(0, Math.min(1,
+            (event.clientY - rect.top) / rect.height))
+    };
+}
+
+canvas.onpointerdown = event => {
+    if (!photo) return;
+
+    const point = position(event);
+
+    const x = point.x * canvas.width;
+    const y = point.y * canvas.height;
+
+    const hit = [...labels].reverse().find(label => {
+        const b = label.bounds;
+
+        return b &&
+            x >= b.x && x <= b.x + b.w &&
+            y >= b.y && y <= b.y + b.h;
+    });
+
+    if (hit) {
+        remember();
+        dragging = hit;
+        canvas.setPointerCapture(event.pointerId);
+        return;
+    }
+
+    if (mode === "single") {
+        const price = getPrice();
+        if (price === null) return;
+
+        remember();
+        labels.push({ ...point, text: price });
+
+    } else if (mode === "group") {
+        const index = pending.findIndex(p =>
+            Math.hypot(p.x - point.x, p.y - point.y) < 0.035
+        );
+
+        if (index >= 0) pending.splice(index, 1);
+        else pending.push(point);
+
+        status(`Выбрано карт: ${pending.length}`);
+    }
+
+    render();
+};
+
+canvas.onpointermove = event => {
+    if (!dragging) return;
+
+    Object.assign(dragging, position(event));
+    render();
+};
+
+canvas.onpointerup = () => dragging = null;
+canvas.onpointercancel = () => dragging = null;
+
+$("undo").onclick = () => {
+    if (pending.length) {
+        pending.pop();
+    } else if (history.length) {
+        labels = JSON.parse(history.pop());
+    }
+
+    render();
+};
+
+$("clear").onclick = () => {
+    remember();
+    labels = [];
+    pending = [];
+    render();
+};
+
+["size", "color", "textColor", "channel"].forEach(id => {
+    $(id).oninput = () => render();
+});
+
+function getBlob() {
+    render(false);
+
+    return new Promise((resolve, reject) => {
+        canvas.toBlob(blob => {
+            render();
+
+            if (blob) resolve(blob);
+            else reject(new Error("Ошибка экспорта"));
+        }, "image/png");
+    });
+}
+
+$("download").onclick = async () => {
+    if (!photo) return status("Загрузите фотографию.");
+
+    try {
+        const blob = await getBlob();
+        const file = new File(
+            [blob], "CardStudio.png", {type:"image/png"}
+        );
+
+        if (navigator.share &&
+            navigator.canShare?.({files:[file]})) {
+            await navigator.share({files:[file]});
+            return;
+        }
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "CardStudio.png";
+        document.body.append(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+
+        status("Запрошено скачивание.");
+
+    } catch (error) {
+        if (error.name !== "AbortError")
+            status("Скачивание недоступно в этом клиенте.");
+    }
+};
+
+$("copy").onclick = async () => {
+    const field = $("caption");
+
+    try {
+        await navigator.clipboard.writeText(field.value);
+        status("Текст скопирован.");
+
+    } catch {
+        field.focus();
+        field.select();
+        field.setSelectionRange(0, field.value.length);
+
+        let copied = false;
+
+        try {
+            copied = document.execCommand("copy");
+        } catch {}
+
+        status(copied
+            ? "Текст скопирован."
+            : "Текст выделен. Скопируйте его вручную.");
+    }
+};
 
 
-<script src="data/sets/test.js"></script>
-<script src="data/sets/ns17-y1.js"></script>
-<script src="data/catalog.js"></script>
-<script src="database.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-<script src="recognition.js"></script>
-<script src="smart-recognition.js"></script>
-<script src="storage.js"></script>
-<script src="telegram.js"></script>
-<script src="app.js?v=0130"></script>
+const API_URL =
+    "https://cardstudio-api.shmatkov-03.workers.dev";
+
+$("publish").onclick = async () => {
+    if (!photo) {
+        return status("Загрузите фотографию.");
+    }
+
+    if (!tg?.initData) {
+        return status("Откройте CardStudio через Telegram.");
+    }
+
+    if (!tg.isVersionAtLeast("8.0") ||
+        typeof tg.shareMessage !== "function") {
+        return status("Обновите приложение Telegram.");
+    }
+
+    if ($("caption").value.length > 1024) {
+        return status("Описание слишком длинное.");
+    }
+
+    if (!confirm(
+        "Фотография будет временно загружена " +
+        "на сервер CardStudio и в технический канал Telegram. Продолжить?"
+    )) return;
+
+    const button = $("publish");
+
+    button.disabled = true;
+    button.textContent = "⏳ Подготовка публикации...";
+
+    try {
+        const blob = await getBlob();
+
+        const form = new FormData();
+
+        form.append("initData", tg.initData);
+        form.append("photo", blob, "CardStudio.png");
+        form.append("caption", $("caption").value);
+
+        const response = await fetch(
+            API_URL + "/prepare",
+            {
+                method: "POST",
+                body: form
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.ok) {
+            throw new Error(
+                result.error || "Ошибка сервера"
+            );
+        }
+
+        status("Выберите чат для публикации.");
+
+        await new Promise(resolve => {
+            tg.shareMessage(result.id, success => {
+                if (success) {
+                    status("Публикация отправлена!");
+                    tg.HapticFeedback?.notificationOccurred(
+                        "success"
+                    );
+                } else {
+                    status("Отправка не завершена.");
+                }
+
+                resolve();
+            });
+        });
+
+    } catch (error) {
+        status("Ошибка: " + error.message);
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "📤 Опубликовать в Telegram";
+    }
+};
+
+
+render();
+</script>
 </body>
 </html>
