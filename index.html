@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CardStudio 0.14.4</title>
+<title>CardStudio 0.14.5</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
 <style>
@@ -118,7 +118,7 @@ label { display: block; }
 <main>
 
 <h1>CardStudio</h1>
-<small>0.14.4 Alpha</small>
+<small>0.14.5 Alpha</small>
 
 <div class="panel">
 
@@ -187,6 +187,14 @@ label { display: block; }
 
 <div class="panel">
 
+    <label>
+        Непрозрачность фона:
+        <span id="opacityValue">100%</span>
+    </label>
+
+    <input id="opacity" type="range"
+        min="0" max="100" value="100">
+
     <label>Размер ценников</label>
     <input id="size" type="range"
            min="18" max="90" value="38">
@@ -215,6 +223,12 @@ label { display: block; }
             style="width:100%;margin-top:8px">
         📷 Получить фото
     </button>
+
+    <label style="margin-top:12px;font-size:13px">
+        <input id="forceBot" type="checkbox"
+            style="width:auto;margin-right:6px">
+        Всегда отправлять через бота
+    </label>
 
     <p id="status"></p>
 
@@ -291,6 +305,8 @@ function drawLabel(label) {
         Math.min(canvas.height - height / 2,
                  label.y * canvas.height));
 
+    ctx.save();
+    ctx.globalAlpha = Number($("opacity").value) / 100;
     ctx.fillStyle = $("color").value;
     ctx.beginPath();
     ctx.roundRect(
@@ -301,7 +317,7 @@ function drawLabel(label) {
         size * 0.3
     );
     ctx.fill();
-
+    ctx.restore();
     ctx.fillStyle = $("textColor").value;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -686,7 +702,12 @@ function getBlob() {
     });
 }
 
+$("opacity").oninput = () => {
+    $("opacityValue").textContent =
+        $("opacity").value + "%";
 
+    render();
+};
 
 const API_URL =
     "https://cardstudio-api.shmatkov-03.workers.dev";
@@ -751,8 +772,87 @@ async function sendToTelegram(withCaption) {
     }
 }
 
-$("publish").onclick = () => sendToTelegram(true);
-$("sendPhoto").onclick = () => sendToTelegram(false);
+
+let exportBusy = false;
+
+async function directExport(withCaption) {
+    if ($("forceBot").checked) {
+        return sendToTelegram(withCaption);
+    }
+    if (!photo) {
+        return status("Загрузите фотографию.");
+    }
+
+    if (exportBusy) return;
+
+    exportBusy = true;
+
+    $("publish").disabled = true;
+    $("sendPhoto").disabled = true;
+
+    let fallback = false;
+
+    try {
+        status("Подготовка фотографии...");
+
+        const blob = await getBlob();
+
+        const extension =
+            blob.type === "image/jpeg" ? "jpg" : "png";
+
+        const file = new File(
+            [blob],
+            `CardStudio.${extension}`,
+            { type: blob.type }
+        );
+
+        const shareData = {
+            files: [file]
+        };
+
+        if (withCaption) {
+            shareData.text = $("caption").value;
+        }
+
+        if (
+            navigator.share &&
+            navigator.canShare &&
+            navigator.canShare(shareData)
+        ) {
+            status("Открываем меню «Поделиться»...");
+
+            await navigator.share(shareData);
+
+            status("Передача фотографии завершена.");
+
+        } else {
+            fallback = true;
+        }
+
+    } catch (error) {
+        if (error.name === "AbortError") {
+            status("Отправка отменена.");
+        } else {
+            console.warn("Direct export:", error);
+            fallback = true;
+        }
+
+    } finally {
+        exportBusy = false;
+
+        $("publish").disabled = false;
+        $("sendPhoto").disabled = false;
+    }
+
+    if (fallback) {
+        status("Прямой экспорт недоступен. Отправляем через бота.");
+        await sendToTelegram(withCaption);
+    }
+}
+
+$("publish").onclick = () => directExport(true);
+$("sendPhoto").onclick = () => directExport(false);
+
 
 render();
 </script>
